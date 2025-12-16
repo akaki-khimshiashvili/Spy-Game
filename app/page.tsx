@@ -9,6 +9,8 @@ type TimerState = "idle" | "running" | "paused";
 
 const WORDS = GEORGIAN_WORDS;
 
+const timeOptions = [120, 180, 300];
+
 export default function SpyGame() {
   /* -------------------- GAME STATE -------------------- */
   const [phase, setPhase] = useState<Phase>("setup");
@@ -20,7 +22,8 @@ export default function SpyGame() {
   const [revealed, setRevealed] = useState(false);
 
   /* -------------------- TIMER STATE -------------------- */
-  const [timeLeft, setTimeLeft] = useState(180);
+  const [time, setTime] = useState(timeOptions[1]); // default 180
+  const [timeLeft, setTimeLeft] = useState(timeOptions[1]); // default 180
   const [timerState, setTimerState] = useState<TimerState>("idle");
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -43,7 +46,8 @@ export default function SpyGame() {
     setImpostorIndex(null);
     setSecretWord(null);
     setRevealed(false);
-    setTimeLeft(180);
+    setTime(timeOptions[1]);
+    setTimeLeft(timeOptions[1]);
     setTimerState("idle");
   };
 
@@ -101,14 +105,23 @@ export default function SpyGame() {
 
   const resetTimer = () => {
     clearTimer();
-    setTimeLeft(180);
+    setTimeLeft(time); // reset to selected time
     setTimerState("idle");
+  };
+
+  // dropdown changes ONLY allowed before starting (idle)
+  const handleTimeChange = (seconds: number) => {
+    if (timerState !== "idle") return;
+    setTime(seconds);
+    setTimeLeft(seconds);
   };
 
   useEffect(() => clearTimer, []);
 
   const formatTime = (s: number) =>
     `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+
+  const formatLabel = (s: number) => `${Math.floor(s / 60)} Minute`;
 
   /* -------------------- UI -------------------- */
   return (
@@ -121,7 +134,7 @@ export default function SpyGame() {
                      shadow-lg
                      gap-4
                      text-gray-100
-                     min-h-[300px]" // 🔒 STATIC HEIGHT
+                     min-h-[300px]"
         >
           <audio ref={shortBeepRef} src="/beep-short.mp3" preload="auto" />
           <audio ref={finalBeepRef} src="/beep-long.mp3" preload="auto" />
@@ -202,6 +215,23 @@ export default function SpyGame() {
                 <div className="text-center text-5xl font-mono tracking-widest">
                   {formatTime(timeLeft)}
                 </div>
+
+                {/* Show dropdown ONLY before timer starts */}
+                {timerState === "idle" && (
+                  <select
+                    value={time}
+                    onChange={(e) => handleTimeChange(Number(e.target.value))}
+                    className="w-full border border-gray-700 bg-gray-800 text-gray-100
+                               p-3 rounded outline-none text-center
+                               focus:ring-2 focus:ring-[#08ff8c]"
+                  >
+                    {timeOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {formatLabel(opt)}
+                      </option>
+                    ))}
+                  </select>
+                )}
 
                 <div className="flex gap-2 flex-col sm:flex-row">
                   {timerState === "idle" && (
